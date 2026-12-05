@@ -136,7 +136,6 @@ localparam CONF_STR = {
 	"H3-;",
 
 	"H2oDE,Cartridge load slot,Slot 1,Slot 2,Slot 3,Slot 4;",
-	"H2oI,Sequential load test,Off,On;",
 	"H2oFH,Memory layout,32/32/32/32,64/32/16/16,96/16/8/8,56/56/8/8,40/40/40/8;",
 	"OM,BIOS,UniBIOS,Original;",
 	"O3,Video Mode,NTSC,PAL;",
@@ -360,9 +359,6 @@ wire diag_enabled = ~sdram_sz[14] & (&sdram_sz[1:0]) & ~SYSTEM_CDx;
 wire diag_switch_reset = |diag_reset_count;
 wire [1:0] diag_read_bank = (status[0] || ioctl_download) ? diag_bank : diag_active;
 wire diag_tint = 1'b0;
-// 60 seconds at 48 MHz; restart on any loss of eligibility.
-localparam [31:0] ATTRACT_LAST = 32'd2879999999;
-reg [31:0] attract_timer = 0;
 wire slot_switch_base = diag_enabled && (diag_next != diag_active) && nRESET_CORE &&
     !attract_credit_seen && !diag_switch_reset &&
     !status[0] && !diag_old_load && !ioctl_download && !bk_loading &&
@@ -377,7 +373,14 @@ wire manual_switch_ok = slot_switch_base && !attract_game_seen &&
     (attract_demo_seen || ((attract_mode == 8'hff || attract_mode == 8'd0) &&
      !startup_coin_seen && (startup_switch_safe || known_zero_credits)));
 wire manual_switch_fire = manual_switch_ok && diag_select && !diag_select_prev;
-wire auto_switch_fire = attract_switch_ok && attract_timer == ATTRACT_LAST;
+// O9 experiment: UniBIOS 4.0 SYSTEM_RETURN vector at $C00444 jumps to $C0440C.
+// Match the destination program fetch rather than a possible vector-table prefetch.
+// The single-slot BIOS may not set SYSRET_STATUS=2; USER_REQUEST=2 and
+// the existing demo/credit guards qualify this first experiment instead.
+wire o9_return_fetch = M68K_RW && !nAS && !nSROMOE && FC1 && !FC0 &&
+    (M68K_ADDR == 23'h602206);
+wire o9_demo_end = o9_return_fetch && (attract_request == 8'd2) && !attract_game_seen;
+wire auto_switch_fire = attract_switch_ok && o9_demo_end;
 always @(posedge clk_sys) begin
     if (cold_core_reset || ioctl_download) begin
         startup_switch_safe <= 0;
@@ -389,13 +392,6 @@ always @(posedge clk_sys) begin
             startup_switch_safe <= 0;
         end else if (attract_demo_seen && known_zero_credits) startup_coin_seen <= 0;
     end
-end
-always @(posedge clk_sys) begin
-    if (RESET || status[0] || ioctl_download || attract_credit_seen || diag_switch_reset ||
-        (manual_switch_fire || auto_switch_fire))
-        attract_timer <= 0;
-    else if (attract_switch_ok && attract_timer != ATTRACT_LAST)
-        attract_timer <= attract_timer + 1'b1;
 end
 always @(posedge clk_sys) begin
     diag_select_prev <= diag_select;
@@ -934,18 +930,10 @@ wire        sdram_ready;
 // Multislot diagnostic 01: latch bank only during a ROM load reset.
 // Shared BIOS/SFIX remain below byte address 0x80000.
 reg [1:0] diag_bank = 0;
-// O8 experiment: advance only after a successful complete cartridge load.
-reg [1:0] o8_next_bank = 0;
-wire o8_sequence = status[50] && diag_enabled;
-always @(posedge clk_sys) begin
-    if (RESET || !o8_sequence) o8_next_bank <= 0;
-    else if (diag_old_load && !status[0] && diag_program_seen && !o6_bad_load)
-        o8_next_bank <= o8_next_bank + 2'd1;
-end
 always @(posedge clk_sys) begin
     if (RESET) diag_bank <= 0;
     else if (status[0])
-        diag_bank <= diag_enabled ? (o8_sequence ? o8_next_bank : status[46:45]) : 2'd0;
+        diag_bank <= diag_enabled ? status[46:45] : 2'd0;
 end
 
 function automatic [27:0] o6_limit(input [1:0] bank);
