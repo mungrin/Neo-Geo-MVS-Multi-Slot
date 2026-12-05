@@ -1,3 +1,105 @@
+# Neo Geo MVS Multi-Slot for MiSTer FPGA
+
+**Version 0.1 — Developed by Mungrin**
+
+This modified Neo Geo core brings the authentic multi-slot MVS arcade experience to MiSTer FPGA, allowing users to load up to four games into memory and seamlessly switch between them without manually reloading ROMs, just like an original Neo Geo MVS arcade cabinet.
+
+## Features
+
+- Up to four selectable cartridge slots.
+- Five configurable SDRAM memory layouts.
+- Fast, arcade-style game switching.
+- Automatic skipping of empty cartridge slots.
+- Automatic skipping of games that exceed their allocated slot capacity.
+- Customizable game selection button.
+- Designed for 128 MB SDRAM.
+- Full Neo Geo cartridge game compatibility based on developer testing.
+
+## Installation
+
+1. Download the RBF file from the Releases section.
+2. Copy it into the `_Console` folder on your MiSTer.
+3. Launch the core.
+
+## Memory Layouts
+
+The core features five selectable memory layouts, allowing users to accommodate different combinations of small, medium and large Neo Geo games.
+
+All memory allocations are in MB.
+
+| Layout | Slot 1 | Slot 2 | Slot 3 | Slot 4 |
+|---|---:|---:|---:|---:|
+| 1 | 32 | 32 | 32 | 32 |
+| 2 | 64 | 32 | 16 | 16 |
+| 3 | 96 | 16 | 8 | 8 |
+| 4 | 56 | 56 | 8 | 8 |
+| 5 | 40 | 40 | 40 | 8 |
+
+Each layout utilizes 128 MB of SDRAM.
+
+All Neo Geo cartridge games can be played by selecting an appropriate memory layout. However, not every combination of four games will fit simultaneously. Larger games require slots with greater memory capacity.
+
+**IMPORTANT:** Changing the memory layout automatically clears previously loaded cartridge slots. No reboot or reset is required, but games must be reloaded.
+
+## Loading Games
+
+1. Open the MiSTer core menu.
+2. Select your preferred **Memory Layout**.
+3. Set **Cartridge Load Slot** to Slot 1.
+4. Select **Load ROM** and choose your game.
+5. Change Cartridge Load Slot to Slot 2 and load another game.
+6. Repeat for Slots 3 and 4 as desired.
+
+Make sure each game fits within the memory allocated to its respective cartridge slot.
+
+You do not need to populate all four slots to use the multi-slot functionality.
+
+## Switching Games
+
+Open the MiSTer controller configuration and assign the **Select Game** function to any button of your choice.
+
+Pressing this button cycles through successfully loaded cartridges, automatically skipping empty slots and games that exceed their allocated memory capacity.
+
+This recreates the game-selection experience of an original multi-slot Neo Geo MVS arcade cabinet.
+
+## Recommended BIOS
+
+For the best multi-slot experience, **UniBIOS is strongly recommended**.
+
+The original Neo Geo BIOS displays a green startup screen that introduces a delay when switching between games.
+
+For faster and more seamless game switching:
+
+1. Use UniBIOS.
+2. Hold the A, B and C buttons simultaneously during ROM startup to enter the UniBIOS configuration menu.
+3. Disable the splash screen.
+
+This provides a faster, more authentic arcade-style game-switching experience.
+
+## Game Compatibility
+
+All Neo Geo cartridge games have been tested by the developer.
+
+The primary limitation is available SDRAM capacity and the combination of games loaded simultaneously, rather than individual game compatibility.
+
+Choose the memory layout that best accommodates your preferred combination of games.
+
+## Development Status
+
+Version 0.1 is the initial public release of the Neo Geo MVS Multi-Slot core.
+
+All other standard Neo Geo core settings remain unchanged. Further improvements may be introduced in future releases.
+
+## Credits
+
+Multi-slot modifications developed by Mungrin.
+
+Special thanks to the original Neo Geo MiSTer core developers and the MiSTer FPGA community for making this project possible.
+
+---
+
+## Original Neo Geo Core Documentation
+
 
 # [SNK Neo Geo](https://en.wikipedia.org/wiki/Neo_Geo_(system)) for [MiSTer Platform](https://github.com/MiSTer-devel/Main_MiSTer/wiki) 
 
